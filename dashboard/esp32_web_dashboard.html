@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>HIL Closed-Loop ADAS Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background: #121212; color: #00ffcc; font-family: monospace; text-align: center; margin-top: 20px; }
+        .data-box { font-size: 2.2rem; margin: 10px; padding: 15px; border: 2px solid #333; border-radius: 8px; display: inline-block; width: 220px; background: #1a1a1a; }
+        .label { font-size: 1.1rem; color: #888; display: block; margin-bottom: 5px; }
+        .chart-container { width: 90%; max-width: 800px; margin: 20px auto; background: #1a1a1a; padding: 15px; border-radius: 8px; border: 2px solid #333; }
+        .controls { margin: 25px auto; padding: 20px; background: #1a1a1a; border-radius: 8px; width: 90%; max-width: 800px; border: 2px solid #333; }
+        button { font-size: 1.1rem; padding: 12px 24px; margin: 10px; border-radius: 6px; cursor: pointer; border: none; font-weight: bold; font-family: monospace; }
+        .btn-aeb { background: #ff2a2a; color: white; }
+        .btn-resume { background: #00cc66; color: white; }
+        .slider-container { margin: 15px 0; font-size: 1.1rem; }
+        input[type=range] { width: 250px; }
+        #stateIndicator { font-size: 1.4rem; font-weight: bold; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <h1>HIL Closed-Loop ADAS Actuation</h1>
+    
+    <div class="data-box"><span class="label">Speed</span><span id="speed">--</span> km/h</div>
+    <div class="data-box"><span class="label">Engine RPM</span><span id="rpm">--</span></div>
+    <div id="stateIndicator" style="color: #00ffcc;">STATUS: CONNECTING...</div>
+
+    <div class="chart-container">
+        <canvas id="telemetryChart"></canvas>
+    </div>
+
+    <div class="controls">
+        <h3>Actuation Controls (Uplink to CAN ID 0x080)</h3>
+        <button class="btn-aeb" onclick="sendAeb()">TRIGGER AEB (EMERGENCY BRAKE)</button>
+        <button class="btn-resume" onclick="sendResume()">RESUME ACCELERATION</button>
+        
+        <div class="slider-container">
+            <label>Set Speed Limit: <span id="limitVal">60</span> km/h</label><br>
+            <input type="range" id="speedSlider" min="20" max="120" value="60" oninput="updateLimit(this.value)">
+            <button onclick="sendLimit()">APPLY LIMIT</button>
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('telemetryChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    { label: 'RPM', borderColor: '#00ffcc', data: [], yAxisID: 'yRPM', pointRadius: 0, borderWidth: 2 },
+                    { label: 'Speed (km/h)', borderColor: '#ffaa00', data: [], yAxisID: 'ySpeed', pointRadius: 0, borderWidth: 2 }
+                ]
+            },
+            options: {
+                responsive: true,
+                animation: false,
+                scales: {
+                    x: { display: false },
+                    yRPM: { type: 'linear', position: 'left', min: 0, max: 7000, grid: { color: '#333' } },
+                    ySpeed: { type: 'linear', position: 'right', min: 0, max: 160, grid: { drawOnChartArea: false } }
+                }
+            }
+        });
+
+        // Match your Node B IP address
+        const ws = new WebSocket('ws://YOUR_IP_ADDRESS/');
+
+        ws.onopen = () => {
+            document.getElementById('stateIndicator').innerText = "SYSTEM ACTIVE: NORMAL PROPULSION";
+        };
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            document.getElementById('speed').innerText = data.speed;
+            document.getElementById('rpm').innerText = data.rpm;
+
+            const stateText = ["NORMAL PROPULSION", "SPEED CLAMP ACTIVE", "AEB INTERVENTION ACTIVE"][data.state] || "UNKNOWN";
+            const stateColor = ["#00ffcc", "#ffaa00", "#ff2a2a"][data.state] || "#888";
+            const indicator = document.getElementById('stateIndicator');
+            indicator.innerText = `STATUS: ${stateText}`;
+            indicator.style.color = stateColor;
+
+            chart.data.labels.push('');
+            chart.data.datasets[0].data.push(data.rpm);
+            chart.data.datasets[1].data.push(data.speed);
+
+            if (chart.data.datasets[0].data.length > 50) {
+                chart.data.labels.shift();
+                chart.data.datasets[0].data.shift();
+                chart.data.datasets[1].data.shift();
+            }
+            chart.update();
+        };
+
+        function sendAeb() { ws.send("AEB"); }
+        function sendResume() { ws.send("RESUME"); }
+        function updateLimit(val) { document.getElementById('limitVal').innerText = val; }
+        function sendLimit() {
+            const val = document.getElementById('speedSlider').value;
+            ws.send("LIMIT val:" + val);
+        }
+    </script>
+</body>
+</html>

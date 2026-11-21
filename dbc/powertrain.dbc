@@ -1,0 +1,52 @@
+VERSION ""
+
+NS_ :
+    NS_DESC_
+    CM_
+    BA_DEF_
+    BA_
+    VAL_
+    CAT_DEF_
+    CAT_
+    FILTER
+    BA_DEF_DEF_
+    EV_DATA_
+    ENVVAR_DATA_
+    SGTYPE_
+    SGTYPE_VAL_
+    BA_DEF_SGTYPE_
+    BA_SGTYPE_
+    SIG_TYPE_REF_
+    VAL_TABLE_
+    SIG_GROUP_
+    SIG_VALTYPE_
+    SIGTYPE_VALTYPE_
+    BO_TX_BU_
+    BA_DEF_REL_
+    BA_REL_
+    BA_DEF_DEF_REL_
+    BU_SG_REL_
+    BU_EV_REL_
+    BU_BO_REL_
+    SG_MUL_VAL_
+
+BS_:
+
+BU_: Gateway_NodeB Powertrain_NodeA
+
+BO_ 128 ADAS_Target_Command: 8 Gateway_NodeB
+ SG_ Command_Mode : 0|8@1+ (1,0) [0|2] "" Powertrain_NodeA
+ SG_ Decel_Request : 8|8@1+ (0.1,0) [0|10] "m/s^2" Powertrain_NodeA
+ SG_ Target_Speed : 16|8@1+ (1,0) [0|250] "km/h" Powertrain_NodeA
+ SG_ Sequence_Counter : 24|4@1+ (1,0) [0|15] "" Powertrain_NodeA
+ SG_ Reserved : 28|28@1+ (1,0) [0|0] "" Powertrain_NodeA
+ SG_ Checksum : 56|8@1+ (1,0) [0|255] "" Powertrain_NodeA
+
+BO_ 256 Powertrain_Status: 8 Powertrain_NodeA
+ SG_ Engine_RPM : 7|16@0+ (1,0) [850|7000] "rpm" Gateway_NodeB
+ SG_ Vehicle_Speed : 23|8@0+ (1,0) [0|250] "km/h" Gateway_NodeB
+ SG_ Powertrain_State : 31|8@0+ (1,0) [0|2] "" Gateway_NodeB
+ SG_ Padding : 39|32@0+ (1,0) [0|0] "" Gateway_NodeB
+
+VAL_ 128 Command_Mode 0 "NORMAL" 1 "SPEED_LIMIT" 2 "AEB_INTERVENTION" ;
+VAL_ 256 Powertrain_State 0 "PROPULSION" 1 "CLAMPED" 2 "DECELERATING" ;
